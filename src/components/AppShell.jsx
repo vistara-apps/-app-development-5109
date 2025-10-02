@@ -1,122 +1,121 @@
-import React, { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { 
-  Home, 
-  Upload, 
-  BarChart3, 
-  Settings, 
-  Menu,
-  X,
-  Zap
-} from 'lucide-react'
+import React from 'react'
+import { Home, FileText, Settings, BarChart3, Plus, Menu, X } from 'lucide-react'
+import { useState } from 'react'
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: Home },
-  { name: 'Upload', href: '/upload', icon: Upload },
-  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { name: 'Integrations', href: '/integrations', icon: Settings },
+  { id: 'dashboard', name: 'Dashboard', icon: Home },
+  { id: 'integrations', name: 'Integrations', icon: Settings },
+  { id: 'analytics', name: 'Analytics', icon: BarChart3 },
 ]
 
-export default function AppShell({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const location = useLocation()
+export default function AppShell({ children, currentPage, onNavigate }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
     <div className="min-h-screen bg-bg">
-      {/* Mobile sidebar */}
-      <div className={`fixed inset-0 z-50 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
-        <div className="fixed inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
-        <div className="fixed left-0 top-0 h-full w-64 bg-surface border-r border-border animate-slide-up">
-          <div className="flex h-16 items-center justify-between px-4">
-            <div className="flex items-center space-x-2">
-              <Zap className="h-6 w-6 text-primary" />
-              <span className="text-lg font-semibold">MeetingMint</span>
-            </div>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="p-2 rounded-md hover:bg-surface-hover focus:outline-none focus-ring"
-            >
-              <X className="h-5 w-5" />
-            </button>
+      {/* Mobile header */}
+      <div className="lg:hidden bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <FileText className="w-4 h-4 text-white" />
           </div>
-          <nav className="px-4 space-y-2">
-            {navigation.map((item) => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.href
-              return (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-primary/20 text-primary'
-                      : 'text-text-muted hover:text-white hover:bg-surface-hover'
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span>{item.name}</span>
-                </Link>
-              )
-            })}
-          </nav>
+          <span className="text-lg font-semibold text-text">MeetingMint</span>
         </div>
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-lg bg-surface-hover touch-target focus-ring"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
-      {/* Desktop sidebar */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
-        <div className="flex flex-col flex-grow bg-surface border-r border-border">
-          <div className="flex h-16 items-center px-4">
-            <div className="flex items-center space-x-2">
-              <Zap className="h-6 w-6 text-primary" />
-              <span className="text-lg font-semibold">MeetingMint</span>
+      {/* Mobile menu overlay */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-bg">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <FileText className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-lg font-semibold text-text">MeetingMint</span>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 rounded-lg bg-surface-hover touch-target focus-ring"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          </div>
-          <nav className="flex-1 px-4 space-y-2">
-            {navigation.map((item) => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.href
-              return (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-primary/20 text-primary'
-                      : 'text-text-muted hover:text-white hover:bg-surface-hover'
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span>{item.name}</span>
-                </Link>
-              )
-            })}
-          </nav>
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div className="lg:pl-64">
-        {/* Mobile header */}
-        <div className="sticky top-0 z-10 flex h-16 items-center bg-surface border-b border-border px-4 lg:hidden">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-md hover:bg-surface-hover focus:outline-none focus-ring"
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="ml-4 flex items-center space-x-2">
-            <Zap className="h-6 w-6 text-primary" />
-            <span className="text-lg font-semibold">MeetingMint</span>
+            <nav className="space-y-2">
+              {navigation.map((item) => {
+                const Icon = item.icon
+                const isActive = currentPage === item.id
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onNavigate(item.id)
+                      setMobileMenuOpen(false)
+                    }}
+                    className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left touch-target focus-ring transition-colors ${
+                      isActive
+                        ? 'bg-primary text-white'
+                        : 'text-text-muted hover:text-text hover:bg-surface-hover'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="font-medium">{item.name}</span>
+                  </button>
+                )
+              })}
+            </nav>
           </div>
         </div>
+      )}
 
-        {/* Page content */}
-        <main className="flex-1">
-          <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="lg:flex">
+        {/* Desktop sidebar */}
+        <div className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 lg:bg-surface lg:border-r lg:border-border">
+          <div className="flex flex-col h-full">
+            {/* Logo */}
+            <div className="flex items-center space-x-3 px-6 py-6 border-b border-border">
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                <FileText className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-lg font-semibold text-text">MeetingMint</span>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 px-4 py-6 space-y-2">
+              {navigation.map((item) => {
+                const Icon = item.icon
+                const isActive = currentPage === item.id
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left focus-ring transition-colors ${
+                      isActive
+                        ? 'bg-primary text-white'
+                        : 'text-text-muted hover:text-text hover:bg-surface-hover'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="font-medium">{item.name}</span>
+                  </button>
+                )
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="lg:ml-64 flex-1">
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             {children}
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   )

@@ -1,114 +1,125 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
-import { Calendar, Clock, Users, CheckCircle, AlertCircle, Loader } from 'lucide-react'
+import { Calendar, Clock, Users, Mic } from 'lucide-react'
+import { format, formatDistanceToNow } from 'date-fns'
 import StatusBadge from './StatusBadge'
 
-export default function MeetingCard({ meeting, compact = false }) {
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+const platformIcons = {
+  zoom: '📹',
+  meet: '📱',
+  teams: '💻',
+  upload: '📁'
+}
 
+export default function MeetingCard({ meeting, variant = 'default', onClick }) {
   const formatDuration = (seconds) => {
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    if (hours > 0) {
-      return `${hours}h ${minutes % 60}m`
-    }
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    if (hours > 0) return `${hours}h ${minutes}m`
     return `${minutes}m`
   }
 
-  const completedItems = meeting.actionItems?.filter(item => item.status === 'complete').length || 0
-  const totalItems = meeting.actionItems?.length || 0
-
-  return (
-    <Link to={`/meetings/${meeting.id}`} className="block">
-      <div className="card-hover p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1 min-w-0">
-            <h3 className="text-text font-semibold truncate">{meeting.title}</h3>
-            <div className="flex items-center space-x-4 mt-2 text-textMuted text-sm">
-              <div className="flex items-center space-x-1">
-                <Calendar className="w-4 h-4" />
-                <span>{formatDate(meeting.date)}</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Clock className="w-4 h-4" />
-                <span>{formatDuration(meeting.duration)}</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Users className="w-4 h-4" />
-                <span>{meeting.participants.length}</span>
-              </div>
+  if (variant === 'compact') {
+    return (
+      <div 
+        onClick={onClick}
+        className="bg-surface rounded-lg border border-border p-4 hover:bg-surface-hover 
+                   transition-colors cursor-pointer animate-fade-in"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
+            <span className="text-2xl">{platformIcons[meeting.platform]}</span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-medium text-text truncate">{meeting.title}</h3>
+              <p className="text-xs text-text-muted">
+                {format(new Date(meeting.date), 'MMM d, h:mm a')}
+              </p>
             </div>
           </div>
-          
           <StatusBadge status={meeting.processingStatus} />
         </div>
+      </div>
+    )
+  }
 
-        {!compact && (
-          <>
-            {/* Participants */}
-            <div className="mb-4">
-              <div className="flex -space-x-2">
-                {meeting.participants.slice(0, 3).map((participant, index) => (
-                  <div
-                    key={index}
-                    className="w-8 h-8 bg-primary/20 rounded-full border-2 border-surface flex items-center justify-center"
-                    title={participant}
-                  >
-                    <span className="text-xs text-primary font-medium">
-                      {participant.split(' ').map(n => n[0]).join('')}
-                    </span>
-                  </div>
-                ))}
-                {meeting.participants.length > 3 && (
-                  <div className="w-8 h-8 bg-surface border-2 border-border rounded-full flex items-center justify-center">
-                    <span className="text-xs text-textMuted">+{meeting.participants.length - 3}</span>
-                  </div>
-                )}
-              </div>
-            </div>
+  return (
+    <div 
+      onClick={onClick}
+      className="bg-surface rounded-2xl border border-border p-6 hover:bg-surface-hover 
+                 transition-all duration-150 cursor-pointer shadow-card hover:shadow-float 
+                 animate-slide-up group"
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center space-x-3">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+            <span className="text-2xl">{platformIcons[meeting.platform]}</span>
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-text group-hover:text-primary transition-colors">
+              {meeting.title}
+            </h3>
+            <p className="text-sm text-text-muted capitalize">{meeting.platform}</p>
+          </div>
+        </div>
+        <StatusBadge status={meeting.processingStatus} />
+      </div>
 
-            {/* Stats */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4 text-sm">
-                <span className="text-textMuted">
-                  {meeting.decisions?.length || 0} decisions
-                </span>
-                <span className="text-textMuted">
-                  {totalItems} action items
-                </span>
-              </div>
-              
-              {totalItems > 0 && (
-                <div className="flex items-center space-x-2">
-                  <div className="w-16 bg-surface rounded-full h-2">
-                    <div
-                      className="bg-accent h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${(completedItems / totalItems) * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-textMuted">
-                    {completedItems}/{totalItems}
-                  </span>
+      {/* Metadata */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div className="flex items-center space-x-2 text-text-muted">
+          <Calendar className="w-4 h-4" />
+          <span className="text-sm">{format(new Date(meeting.date), 'MMM d, yyyy')}</span>
+        </div>
+        <div className="flex items-center space-x-2 text-text-muted">
+          <Clock className="w-4 h-4" />
+          <span className="text-sm">{formatDuration(meeting.duration)}</span>
+        </div>
+        <div className="flex items-center space-x-2 text-text-muted">
+          <Users className="w-4 h-4" />
+          <span className="text-sm">{meeting.participants.length} people</span>
+        </div>
+      </div>
+
+      {/* Action Items Preview */}
+      {meeting.actionItems && meeting.actionItems.length > 0 && (
+        <div className="pt-4 border-t border-border">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-text-muted">
+              {meeting.actionItems.length} action item{meeting.actionItems.length !== 1 ? 's' : ''}
+            </span>
+            <div className="flex -space-x-1">
+              {meeting.actionItems.slice(0, 3).map((item, index) => (
+                <div
+                  key={item.id}
+                  className={`w-6 h-6 rounded-full border-2 border-surface flex items-center justify-center text-xs font-medium ${
+                    item.status === 'complete' ? 'bg-success text-white' :
+                    item.status === 'overdue' ? 'bg-error text-white' :
+                    'bg-primary/20 text-primary'
+                  }`}
+                  title={item.assigneeName}
+                >
+                  {item.assigneeName.charAt(0)}
+                </div>
+              ))}
+              {meeting.actionItems.length > 3 && (
+                <div className="w-6 h-6 rounded-full border-2 border-surface bg-text-muted text-surface text-xs font-medium flex items-center justify-center">
+                  +{meeting.actionItems.length - 3}
                 </div>
               )}
             </div>
-          </>
-        )}
-
-        {compact && totalItems > 0 && (
-          <div className="flex items-center justify-between mt-2">
-            <span className="text-textMuted text-sm">{totalItems} action items</span>
-            <span className="text-textMuted text-sm">{completedItems} completed</span>
           </div>
-        )}
-      </div>
-    </Link>
+        </div>
+      )}
+
+      {/* Processing State */}
+      {meeting.processingStatus === 'processing' && (
+        <div className="pt-4 border-t border-border">
+          <div className="flex items-center space-x-2 text-warning">
+            <Mic className="w-4 h-4 animate-pulse" />
+            <span className="text-sm">Processing recording...</span>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

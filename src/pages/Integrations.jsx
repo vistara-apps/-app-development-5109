@@ -1,206 +1,195 @@
-import React from 'react'
-import { CheckCircle, X, ExternalLink, RefreshCw } from 'lucide-react'
-import { useData } from '../contexts/DataContext'
-
-const availableIntegrations = [
-  {
-    type: 'asana',
-    name: 'Asana',
-    description: 'Sync action items to your Asana projects and tasks',
-    logo: '🎯',
-    category: 'Project Management'
-  },
-  {
-    type: 'linear',
-    name: 'Linear',
-    description: 'Create issues directly from meeting action items',
-    logo: '📐',
-    category: 'Project Management'
-  },
-  {
-    type: 'notion',
-    name: 'Notion',
-    description: 'Add action items to your Notion workspace databases',
-    logo: '📝',
-    category: 'Documentation'
-  },
-  {
-    type: 'slack',
-    name: 'Slack',
-    description: 'Send reminders and updates to your team channels',
-    logo: '💬',
-    category: 'Communication'
-  },
-  {
-    type: 'trello',
-    name: 'Trello',
-    description: 'Create cards from action items in your Trello boards',
-    logo: '📋',
-    category: 'Project Management'
-  },
-  {
-    type: 'monday',
-    name: 'Monday.com',
-    description: 'Sync tasks to your Monday.com workspaces',
-    logo: '📊',
-    category: 'Project Management'
-  }
-]
+import React, { useState } from 'react'
+import { Check, ExternalLink, Settings, Trash2, RefreshCw } from 'lucide-react'
+import { format } from 'date-fns'
+import { useApp } from '../context/AppContext'
+import Button from '../components/Button'
 
 export default function Integrations() {
-  const { integrations, toggleIntegration } = useData()
+  const { state, dispatch } = useApp()
+  const [connectingTo, setConnectingTo] = useState(null)
 
-  const getIntegrationStatus = (type) => {
-    return integrations.find(integration => integration.type === type)
+  const handleConnect = async (integrationType) => {
+    setConnectingTo(integrationType)
+    
+    // Simulate OAuth flow
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    
+    dispatch({
+      type: 'UPDATE_INTEGRATION',
+      payload: {
+        type: integrationType,
+        isConnected: true,
+        setupDate: new Date(),
+        lastSync: new Date()
+      }
+    })
+    
+    setConnectingTo(null)
   }
 
-  const formatLastSync = (dateString) => {
-    if (!dateString) return 'Never'
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+  const handleDisconnect = (integrationType) => {
+    dispatch({
+      type: 'UPDATE_INTEGRATION',
+      payload: {
+        type: integrationType,
+        isConnected: false,
+        setupDate: null,
+        lastSync: null
+      }
     })
   }
 
-  const groupedIntegrations = availableIntegrations.reduce((acc, integration) => {
-    const category = integration.category
-    if (!acc[category]) {
-      acc[category] = []
-    }
-    acc[category].push(integration)
-    return acc
-  }, {})
+  const connectedIntegrations = state.integrations.filter(i => i.isConnected)
+  const availableIntegrations = state.integrations.filter(i => !i.isConnected)
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 text-text">Integrations</h1>
-        <p className="text-textMuted mt-1">Connect MeetingMint with your favorite productivity tools</p>
+        <h1 className="text-3xl font-semibold text-text">Integrations</h1>
+        <p className="text-text-muted mt-2">
+          Connect your workflow tools to automatically sync action items and stay organized.
+        </p>
       </div>
 
-      {/* Connected Integrations Summary */}
-      <div className="card p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-h2 text-text">Connected Services</h2>
-          <span className="text-textMuted">
-            {integrations.filter(i => i.connected).length} of {integrations.length} connected
-          </span>
-        </div>
-        
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {integrations.map(integration => {
-            const details = availableIntegrations.find(ai => ai.type === integration.type)
-            return (
+      {/* Connected Integrations */}
+      {connectedIntegrations.length > 0 && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-text">Connected</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {connectedIntegrations.map((integration) => (
               <div
                 key={integration.type}
-                className={`
-                  p-3 rounded-lg text-center transition-colors
-                  ${integration.connected 
-                    ? 'bg-accent/10 border border-accent/20' 
-                    : 'bg-surface border border-border'
-                  }
-                `}
+                className="bg-surface rounded-2xl border border-border p-6 shadow-card"
               >
-                <div className="text-2xl mb-1">{details?.logo}</div>
-                <div className="text-xs text-textMuted">{details?.name}</div>
-                {integration.connected && (
-                  <CheckCircle className="w-4 h-4 text-accent mx-auto mt-1" />
-                )}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Integration Categories */}
-      {Object.entries(groupedIntegrations).map(([category, integrations]) => (
-        <div key={category} className="space-y-4">
-          <h2 className="text-h2 text-text">{category}</h2>
-          
-          <div className="grid md:grid-cols-2 gap-4">
-            {integrations.map(integration => {
-              const status = getIntegrationStatus(integration.type)
-              const isConnected = status?.connected || false
-              
-              return (
-                <div key={integration.type} className="card p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="text-3xl">{integration.logo}</div>
-                      <div>
-                        <h3 className="text-h3 text-text">{integration.name}</h3>
-                        <p className="text-textMuted text-sm mt-1">{integration.description}</p>
-                      </div>
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 bg-success/10 rounded-xl flex items-center justify-center">
+                      <span className="text-2xl">{integration.icon}</span>
                     </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      {isConnected ? (
-                        <CheckCircle className="w-5 h-5 text-accent" />
-                      ) : (
-                        <X className="w-5 h-5 text-textMuted" />
-                      )}
+                    <div>
+                      <h3 className="text-lg font-semibold text-text">{integration.name}</h3>
+                      <p className="text-sm text-text-muted">{integration.description}</p>
                     </div>
                   </div>
-                  
-                  {isConnected && (
-                    <div className="mb-4 p-3 bg-surface rounded-lg">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-textMuted">Last sync:</span>
-                        <span className="text-text">{formatLastSync(status.lastSync)}</span>
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => toggleIntegration(integration.type)}
-                      className={`
-                        flex-1 btn-base
-                        ${isConnected 
-                          ? 'bg-error text-white hover:bg-red-600' 
-                          : 'btn-primary'
-                        }
-                      `}
-                    >
-                      {isConnected ? 'Disconnect' : 'Connect'}
-                    </button>
-                    
-                    {isConnected && (
-                      <button className="btn-secondary p-2">
-                        <RefreshCw className="w-4 h-4" />
-                      </button>
-                    )}
-                    
-                    <button className="btn-ghost p-2">
-                      <ExternalLink className="w-4 h-4" />
-                    </button>
+                  <div className="flex items-center space-x-1 px-2 py-1 bg-success/10 text-success rounded-lg text-sm">
+                    <Check className="w-4 h-4" />
+                    <span>Connected</span>
                   </div>
                 </div>
-              )
-            })}
+
+                <div className="space-y-3 mb-4">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-text-muted">Connected on</span>
+                    <span className="text-text">
+                      {format(new Date(integration.setupDate), 'MMM d, yyyy')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-text-muted">Last sync</span>
+                    <span className="text-text">
+                      {format(new Date(integration.lastSync), 'MMM d, h:mm a')}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex space-x-2">
+                  <Button variant="ghost" size="sm" className="flex-1">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Configure
+                  </Button>
+                  <Button variant="ghost" size="sm" className="flex-1">
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Sync Now
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDisconnect(integration.type)}
+                    className="text-error hover:text-error hover:bg-error/10"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-      ))}
+      )}
 
-      {/* Help Section */}
-      <div className="card p-6">
-        <h3 className="text-h3 text-text mb-4">Need Help?</h3>
-        <div className="grid sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <h4 className="text-text font-medium mb-2">Setting up integrations</h4>
-            <p className="text-textMuted">
-              Each integration requires different permissions. Click "Connect" to start the OAuth flow 
-              and authorize MeetingMint to access your accounts.
+      {/* Available Integrations */}
+      {availableIntegrations.length > 0 && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-text">Available Integrations</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {availableIntegrations.map((integration) => (
+              <div
+                key={integration.type}
+                className="bg-surface rounded-2xl border border-border p-6 shadow-card hover:shadow-float transition-shadow"
+              >
+                <div className="flex items-center space-x-3 mb-4">
+                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <span className="text-2xl">{integration.icon}</span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-text">{integration.name}</h3>
+                  </div>
+                </div>
+
+                <p className="text-text-muted text-sm mb-6">{integration.description}</p>
+
+                <Button
+                  onClick={() => handleConnect(integration.type)}
+                  disabled={connectingTo === integration.type}
+                  className="w-full"
+                >
+                  {connectingTo === integration.type ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2" />
+                      Connecting...
+                    </>
+                  ) : (
+                    <>
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Connect
+                    </>
+                  )}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Integration Benefits */}
+      <div className="bg-surface rounded-2xl border border-border p-8 shadow-card">
+        <h3 className="text-xl font-semibold text-text mb-4">Why Connect Your Tools?</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-2">
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Check className="w-4 h-4 text-primary" />
+            </div>
+            <h4 className="font-medium text-text">Seamless Workflow</h4>
+            <p className="text-text-muted text-sm">
+              Action items automatically appear in your existing project management tools.
             </p>
           </div>
-          <div>
-            <h4 className="text-text font-medium mb-2">Sync behavior</h4>
-            <p className="text-textMuted">
-              Action items are automatically synced when meetings are processed. 
-              Updates in connected tools are reflected back in MeetingMint within 5 minutes.
+          <div className="space-y-2">
+            <div className="w-8 h-8 bg-accent/10 rounded-lg flex items-center justify-center">
+              <RefreshCw className="w-4 h-4 text-accent" />
+            </div>
+            <h4 className="font-medium text-text">Real-time Sync</h4>
+            <p className="text-text-muted text-sm">
+              Updates in your tools are reflected back in MeetingMint automatically.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="w-8 h-8 bg-warning/10 rounded-lg flex items-center justify-center">
+              <Settings className="w-4 h-4 text-warning" />
+            </div>
+            <h4 className="font-medium text-text">Custom Mapping</h4>
+            <p className="text-text-muted text-sm">
+              Configure how action items map to your specific projects and workflows.
             </p>
           </div>
         </div>

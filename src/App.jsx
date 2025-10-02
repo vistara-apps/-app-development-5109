@@ -1,36 +1,45 @@
-import React from 'react'
-import { Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './contexts/AuthContext'
-import { DataProvider } from './contexts/DataContext'
-import AppLayout from './components/layout/AppLayout'
+import React, { useState } from 'react'
+import { AppProvider } from './context/AppContext'
+import AppShell from './components/AppShell'
 import Dashboard from './pages/Dashboard'
-import Meetings from './pages/Meetings'
 import MeetingDetail from './pages/MeetingDetail'
-import Analytics from './pages/Analytics'
 import Integrations from './pages/Integrations'
-import Login from './pages/Login'
-import ProtectedRoute from './components/ProtectedRoute'
+import Analytics from './pages/Analytics'
 
 function App() {
+  const [currentPage, setCurrentPage] = useState('dashboard')
+  const [selectedMeetingId, setSelectedMeetingId] = useState(null)
+
+  const renderPage = () => {
+    switch (currentPage) {
+      case 'dashboard':
+        return <Dashboard onMeetingSelect={(id) => {
+          setSelectedMeetingId(id)
+          setCurrentPage('meeting-detail')
+        }} />
+      case 'meeting-detail':
+        return <MeetingDetail 
+          meetingId={selectedMeetingId} 
+          onBack={() => setCurrentPage('dashboard')} 
+        />
+      case 'integrations':
+        return <Integrations />
+      case 'analytics':
+        return <Analytics />
+      default:
+        return <Dashboard onMeetingSelect={(id) => {
+          setSelectedMeetingId(id)
+          setCurrentPage('meeting-detail')
+        }} />
+    }
+  }
+
   return (
-    <AuthProvider>
-      <DataProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={
-            <ProtectedRoute>
-              <AppLayout />
-            </ProtectedRoute>
-          }>
-            <Route index element={<Dashboard />} />
-            <Route path="meetings" element={<Meetings />} />
-            <Route path="meetings/:id" element={<MeetingDetail />} />
-            <Route path="analytics" element={<Analytics />} />
-            <Route path="integrations" element={<Integrations />} />
-          </Route>
-        </Routes>
-      </DataProvider>
-    </AuthProvider>
+    <AppProvider>
+      <AppShell currentPage={currentPage} onNavigate={setCurrentPage}>
+        {renderPage()}
+      </AppShell>
+    </AppProvider>
   )
 }
 

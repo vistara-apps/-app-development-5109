@@ -1,47 +1,37 @@
 import React from 'react'
-import { CheckCircle, Clock, AlertCircle, Loader } from 'lucide-react'
 
-export default function StatusBadge({ status }) {
-  const statusConfig = {
-    pending: {
-      label: 'Pending',
-      className: 'status-pending',
-      icon: Clock
-    },
-    'in-progress': {
-      label: 'In Progress',
-      className: 'status-in-progress',
-      icon: Clock
-    },
-    complete: {
-      label: 'Complete',
-      className: 'status-complete',
-      icon: CheckCircle
-    },
-    overdue: {
-      label: 'Overdue',
-      className: 'status-overdue',
-      icon: AlertCircle
-    },
-    processing: {
-      label: 'Processing',
-      className: 'status-in-progress',
-      icon: Loader
-    },
-    failed: {
-      label: 'Failed',
-      className: 'status-overdue',
-      icon: AlertCircle
-    }
+const statusConfig = {
+  pending: {
+    color: 'bg-gray-100 text-gray-800 border-gray-200',
+    label: 'Pending'
+  },
+  'in-progress': {
+    color: 'bg-blue-100 text-blue-800 border-blue-200',
+    label: 'In Progress'
+  },
+  complete: {
+    color: 'bg-green-100 text-green-800 border-green-200',
+    label: 'Complete'
+  },
+  overdue: {
+    color: 'bg-red-100 text-red-800 border-red-200',
+    label: 'Overdue'
+  },
+  processing: {
+    color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    label: 'Processing'
   }
+}
 
+export default function StatusBadge({ status, className = '' }) {
   const config = statusConfig[status] || statusConfig.pending
-  const Icon = config.icon
 
   return (
-    <span className={`${config.className} flex items-center space-x-1`}>
-      <Icon className={`w-3 h-3 ${status === 'processing' ? 'animate-spin' : ''}`} />
-      <span>{config.label}</span>
+    <span className={`
+      inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border
+      ${config.color} ${className}
+    `}>
+      {config.label}
     </span>
   )
 }

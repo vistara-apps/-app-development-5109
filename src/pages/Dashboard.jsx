@@ -1,138 +1,204 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
-import { Plus, Calendar, CheckCircle, Clock, AlertTriangle, TrendingUp } from 'lucide-react'
-import { useData } from '../contexts/DataContext'
+import React, { useState } from 'react'
+import { Plus, Search, Filter, Zap, Clock, CheckCircle, Users } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import MeetingCard from '../components/MeetingCard'
-import ActionItemCard from '../components/ActionItemCard'
-import StatCard from '../components/StatCard'
-import UploadModal from '../components/UploadModal'
+import Button from '../components/Button'
+import FileUpload from '../components/FileUpload'
 
-export default function Dashboard() {
-  const { meetings, analytics } = useData()
-  const [showUpload, setShowUpload] = React.useState(false)
+export default function Dashboard({ onMeetingSelect }) {
+  const { state, dispatch } = useApp()
+  const [showUpload, setShowUpload] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filterStatus, setFilterStatus] = useState('all')
 
-  // Get recent meetings and upcoming action items
-  const recentMeetings = meetings.slice(0, 3)
-  const upcomingActionItems = meetings
-    .flatMap(meeting => meeting.actionItems)
-    .filter(item => item.status !== 'complete')
-    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-    .slice(0, 5)
+  const filteredMeetings = state.meetings.filter(meeting => {
+    const matchesSearch = meeting.title.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesFilter = filterStatus === 'all' || meeting.processingStatus === filterStatus
+    return matchesSearch && matchesFilter
+  })
+
+  const handleUpload = (meeting) => {
+    dispatch({ type: 'ADD_MEETING', payload: meeting })
+    setShowUpload(false)
+    
+    // Simulate AI processing
+    setTimeout(() => {
+      const processedMeeting = {
+        ...meeting,
+        processingStatus: 'complete',
+        decisions: [
+          {
+            id: `decision-${Date.now()}`,
+            text: 'Decided to move forward with the proposed timeline',
+            timestamp: '00:05:30',
+            context: 'After reviewing all options, team agreed on the timeline.',
+            confidence: 0.85
+          }
+        ],
+        actionItems: [
+          {
+            id: `action-${Date.now()}`,
+            title: 'Follow up on project requirements',
+            description: 'Review and clarify project requirements based on meeting discussion',
+            assigneeId: state.currentUser.id,
+            assigneeName: state.currentUser.name,
+            dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+            status: 'pending',
+            priority: 'medium',
+            timestamp: '00:10:15',
+            confidence: 0.88,
+            syncedToTools: []
+          }
+        ]
+      }
+      dispatch({ type: 'UPDATE_MEETING', payload: processedMeeting })
+    }, 3000)
+  }
+
+  // Calculate stats
+  const totalMeetings = state.meetings.length
+  const totalActionItems = state.meetings.reduce((acc, meeting) => 
+    acc + (meeting.actionItems?.length || 0), 0
+  )
+  const completedItems = state.meetings.reduce((acc, meeting) => 
+    acc + (meeting.actionItems?.filter(item => item.status === 'complete').length || 0), 0
+  )
+  const completionRate = totalActionItems > 0 ? Math.round((completedItems / totalActionItems) * 100) : 0
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-h1 text-text">Dashboard</h1>
-          <p className="text-textMuted mt-1">Track your meeting outcomes and action items</p>
+          <h1 className="text-3xl font-semibold text-text">Dashboard</h1>
+          <p className="text-text-muted mt-1">
+            Welcome back! Here's what's happening with your meetings.
+          </p>
         </div>
-        <button
-          onClick={() => setShowUpload(true)}
-          className="btn-primary flex items-center space-x-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Upload Meeting</span>
-        </button>
+        <Button onClick={() => setShowUpload(true)} className="w-full sm:w-auto">
+          <Plus className="w-4 h-4 mr-2" />
+          Upload Meeting
+        </Button>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Meetings"
-          value={analytics.totalMeetings}
-          icon={Calendar}
-          trend="+2 this week"
-          trendUp
-        />
-        <StatCard
-          title="Action Items"
-          value={analytics.totalActionItems}
-          icon={CheckCircle}
-          trend={`${analytics.completionRate}% complete`}
-          trendUp={analytics.completionRate > 70}
-        />
-        <StatCard
-          title="Pending"
-          value={analytics.totalActionItems - analytics.completedActionItems - analytics.overdue}
-          icon={Clock}
-          trend="Due this week"
-        />
-        <StatCard
-          title="Overdue"
-          value={analytics.overdue}
-          icon={AlertTriangle}
-          trend="Need attention"
-          urgent={analytics.overdue > 0}
-        />
-      </div>
-
-      {/* Main Content Grid */}
-      <div className="grid lg:grid-cols-2 gap-8">
-        {/* Recent Meetings */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-h2 text-text">Recent Meetings</h2>
-            <Link to="/meetings" className="text-primary hover:text-primaryHover text-sm font-medium">
-              View all
-            </Link>
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-surface rounded-2xl border border-border p-6 shadow-card">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+              <Users className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-text">{totalMeetings}</p>
+              <p className="text-sm text-text-muted">Total Meetings</p>
+            </div>
           </div>
-          
-          <div className="space-y-3">
-            {recentMeetings.map(meeting => (
-              <MeetingCard key={meeting.id} meeting={meeting} compact />
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border p-6 shadow-card">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center">
+              <Zap className="w-6 h-6 text-accent" />
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-text">{totalActionItems}</p>
+              <p className="text-sm text-text-muted">Action Items</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border p-6 shadow-card">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-success/10 rounded-xl flex items-center justify-center">
+              <CheckCircle className="w-6 h-6 text-success" />
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-text">{completedItems}</p>
+              <p className="text-sm text-text-muted">Completed</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border p-6 shadow-card">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-warning/10 rounded-xl flex items-center justify-center">
+              <Clock className="w-6 h-6 text-warning" />
+            </div>
+            <div>
+              <p className="text-2xl font-semibold text-text">{completionRate}%</p>
+              <p className="text-sm text-text-muted">Completion Rate</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <input
+            type="text"
+            placeholder="Search meetings..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2 text-text focus-ring"
+          />
+        </div>
+        <div className="flex items-center space-x-2">
+          <Filter className="w-4 h-4 text-text-muted" />
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="bg-surface border border-border rounded-lg px-3 py-2 text-text focus-ring"
+          >
+            <option value="all">All Status</option>
+            <option value="complete">Complete</option>
+            <option value="processing">Processing</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Meetings Grid */}
+      <div className="space-y-6">
+        <h2 className="text-xl font-semibold text-text">Recent Meetings</h2>
+        {filteredMeetings.length > 0 ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filteredMeetings.map((meeting) => (
+              <MeetingCard
+                key={meeting.id}
+                meeting={meeting}
+                onClick={() => onMeetingSelect(meeting.id)}
+              />
             ))}
-            
-            {recentMeetings.length === 0 && (
-              <div className="card p-6 text-center">
-                <Calendar className="w-8 h-8 text-textMuted mx-auto mb-2" />
-                <p className="text-textMuted">No recent meetings</p>
-                <button
-                  onClick={() => setShowUpload(true)}
-                  className="btn-primary mt-3"
-                >
-                  Upload your first meeting
-                </button>
-              </div>
-            )}
           </div>
-        </div>
-
-        {/* Upcoming Action Items */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-h2 text-text">Upcoming Action Items</h2>
-            <Link to="/meetings" className="text-primary hover:text-primaryHover text-sm font-medium">
-              View all
-            </Link>
+        ) : (
+          <div className="text-center py-12">
+            <div className="w-24 h-24 bg-surface rounded-full flex items-center justify-center mx-auto mb-4">
+              <Users className="w-12 h-12 text-text-muted" />
+            </div>
+            <h3 className="text-lg font-medium text-text mb-2">No meetings found</h3>
+            <p className="text-text-muted mb-6">
+              {searchQuery || filterStatus !== 'all' 
+                ? 'Try adjusting your search or filter criteria.'
+                : 'Upload your first meeting to get started with AI-powered insights.'
+              }
+            </p>
+            <Button onClick={() => setShowUpload(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Upload Meeting
+            </Button>
           </div>
-          
-          <div className="space-y-3">
-            {upcomingActionItems.map(item => {
-              const meeting = meetings.find(m => m.actionItems.some(ai => ai.id === item.id))
-              return (
-                <ActionItemCard 
-                  key={item.id} 
-                  actionItem={item} 
-                  meetingTitle={meeting?.title}
-                  compact 
-                />
-              )
-            })}
-            
-            {upcomingActionItems.length === 0 && (
-              <div className="card p-6 text-center">
-                <CheckCircle className="w-8 h-8 text-textMuted mx-auto mb-2" />
-                <p className="text-textMuted">No pending action items</p>
-                <p className="text-caption mt-1">All caught up! 🎉</p>
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Upload Modal */}
-      {showUpload && <UploadModal onClose={() => setShowUpload(false)} />}
+      {showUpload && (
+        <FileUpload
+          onUpload={handleUpload}
+          onClose={() => setShowUpload(false)}
+        />
+      )}
     </div>
   )
 }
