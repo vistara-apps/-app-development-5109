@@ -1,47 +1,47 @@
 import React from 'react'
+import { CheckCircle, Clock, AlertCircle, Loader } from 'lucide-react'
 
-const statusConfig = {
-  pending: {
-    label: 'Pending',
-    className: 'bg-warning/20 text-warning border-warning/30'
-  },
-  'in-progress': {
-    label: 'In Progress',
-    className: 'bg-primary/20 text-primary border-primary/30'
-  },
-  complete: {
-    label: 'Complete',
-    className: 'bg-success/20 text-success border-success/30'
-  },
-  overdue: {
-    label: 'Overdue',
-    className: 'bg-error/20 text-error border-error/30'
-  },
-  processing: {
-    label: 'Processing',
-    className: 'bg-primary/20 text-primary border-primary/30'
-  },
-  failed: {
-    label: 'Failed',
-    className: 'bg-error/20 text-error border-error/30'
+export default function StatusBadge({ status }) {
+  const statusConfig = {
+    pending: {
+      label: 'Pending',
+      className: 'status-pending',
+      icon: Clock
+    },
+    'in-progress': {
+      label: 'In Progress',
+      className: 'status-in-progress',
+      icon: Clock
+    },
+    complete: {
+      label: 'Complete',
+      className: 'status-complete',
+      icon: CheckCircle
+    },
+    overdue: {
+      label: 'Overdue',
+      className: 'status-overdue',
+      icon: AlertCircle
+    },
+    processing: {
+      label: 'Processing',
+      className: 'status-in-progress',
+      icon: Loader
+    },
+    failed: {
+      label: 'Failed',
+      className: 'status-overdue',
+      icon: AlertCircle
+    }
   }
-}
 
-export default function StatusBadge({ status, size = 'default' }) {
   const config = statusConfig[status] || statusConfig.pending
-  
-  const sizeClasses = {
-    sm: 'px-2 py-0.5 text-xs',
-    default: 'px-2.5 py-1 text-xs'
-  }
+  const Icon = config.icon
 
   return (
-    <span className={`
-      inline-flex items-center font-medium rounded-full border
-      ${config.className}
-      ${sizeClasses[size]}
-    `}>
-      {config.label}
+    <span className={`${config.className} flex items-center space-x-1`}>
+      <Icon className={`w-3 h-3 ${status === 'processing' ? 'animate-spin' : ''}`} />
+      <span>{config.label}</span>
     </span>
   )
 }

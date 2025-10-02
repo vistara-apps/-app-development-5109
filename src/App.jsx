@@ -1,26 +1,36 @@
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
-import AppShell from './components/AppShell'
+import { AuthProvider } from './contexts/AuthContext'
+import { DataProvider } from './contexts/DataContext'
+import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
-import Upload from './pages/Upload'
-import Meeting from './pages/Meeting'
-import Integrations from './pages/Integrations'
+import Meetings from './pages/Meetings'
+import MeetingDetail from './pages/MeetingDetail'
 import Analytics from './pages/Analytics'
-import { MeetingProvider } from './context/MeetingContext'
+import Integrations from './pages/Integrations'
+import Login from './pages/Login'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   return (
-    <MeetingProvider>
-      <AppShell>
+    <AuthProvider>
+      <DataProvider>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/upload" element={<Upload />} />
-          <Route path="/meeting/:id" element={<Meeting />} />
-          <Route path="/integrations" element={<Integrations />} />
-          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={
+            <ProtectedRoute>
+              <AppLayout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<Dashboard />} />
+            <Route path="meetings" element={<Meetings />} />
+            <Route path="meetings/:id" element={<MeetingDetail />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="integrations" element={<Integrations />} />
+          </Route>
         </Routes>
-      </AppShell>
-    </MeetingProvider>
+      </DataProvider>
+    </AuthProvider>
   )
 }
 

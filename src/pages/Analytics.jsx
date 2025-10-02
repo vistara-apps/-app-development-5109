@@ -1,254 +1,219 @@
 import React from 'react'
-import { useMeeting } from '../context/MeetingContext'
-import { 
-  Calendar, 
-  CheckCircle, 
-  Clock, 
-  TrendingUp, 
-  Users, 
-  AlertTriangle,
-  Download
-} from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts'
+import { TrendingUp, TrendingDown, Calendar, CheckCircle, Clock, AlertTriangle } from 'lucide-react'
+import { useData } from '../contexts/DataContext'
+import StatCard from '../components/StatCard'
 
 export default function Analytics() {
-  const { meetings } = useMeeting()
+  const { meetings, analytics } = useData()
 
-  // Calculate analytics
-  const allActionItems = meetings.flatMap(meeting => meeting.actionItems)
-  const completedItems = allActionItems.filter(item => item.status === 'complete')
-  const overdueItems = allActionItems.filter(item => {
-    if (item.status === 'complete') return false
-    return new Date(item.dueDate) < new Date()
-  })
+  // Prepare chart data
+  const monthlyData = [
+    { month: 'Oct', meetings: 8, actionItems: 32, completed: 28 },
+    { month: 'Nov', meetings: 12, actionItems: 48, completed: 38 },
+    { month: 'Dec', meetings: 15, actionItems: 60, completed: 52 },
+    { month: 'Jan', meetings: meetings.length, actionItems: analytics.totalActionItems, completed: analytics.completedActionItems },
+  ]
 
-  const completionRate = allActionItems.length > 0 
-    ? Math.round((completedItems.length / allActionItems.length) * 100)
-    : 0
+  const statusData = [
+    { name: 'Completed', value: analytics.completedActionItems, color: '#22c55e' },
+    { name: 'In Progress', value: analytics.totalActionItems - analytics.completedActionItems - analytics.overdue, color: '#3b82f6' },
+    { name: 'Overdue', value: analytics.overdue, color: '#ef4444' },
+  ]
 
-  // Group by assignee
-  const assigneeStats = allActionItems.reduce((acc, item) => {
-    if (!acc[item.assignee]) {
-      acc[item.assignee] = { total: 0, completed: 0 }
-    }
-    acc[item.assignee].total++
-    if (item.status === 'complete') {
-      acc[item.assignee].completed++
-    }
-    return acc
-  }, {})
-
-  const topPerformers = Object.entries(assigneeStats)
-    .map(([name, stats]) => ({
-      name,
-      ...stats,
-      rate: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
-    }))
-    .sort((a, b) => b.rate - a.rate)
-
-  // Meeting efficiency (meetings with action items vs without)
-  const meetingsWithActions = meetings.filter(m => m.actionItems.length > 0).length
-  const efficiency = meetings.length > 0 
-    ? Math.round((meetingsWithActions / meetings.length) * 100)
-    : 0
+  const participantData = [
+    { name: 'John Doe', actionItems: 8, completed: 7, onTime: 87 },
+    { name: 'Sarah Wilson', actionItems: 12, completed: 9, onTime: 75 },
+    { name: 'Mike Chen', actionItems: 6, completed: 6, onTime: 100 },
+    { name: 'Alex Johnson', actionItems: 4, completed: 3, onTime: 75 },
+  ]
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold text-white mb-2">Analytics</h1>
-            <p className="text-text-muted">
-              Insights into your meeting productivity and team accountability
-            </p>
-          </div>
-          <button className="btn-secondary">
-            <Download className="h-4 w-4 mr-2" />
-            Export Report
-          </button>
-        </div>
+    <div className="space-y-8">
+      {/* Header */}
+      <div>
+        <h1 className="text-h1 text-text">Analytics</h1>
+        <p className="text-textMuted mt-1">Insights into your meeting productivity and team accountability</p>
       </div>
 
-      {/* Key metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
-        <div className="card p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-text-muted text-sm">Total Meetings</p>
-              <p className="text-3xl font-semibold text-white">{meetings.length}</p>
-              <p className="text-xs text-accent mt-1">This month</p>
-            </div>
-            <Calendar className="h-8 w-8 text-primary" />
-          </div>
-        </div>
-
-        <div className="card p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-text-muted text-sm">Completion Rate</p>
-              <p className="text-3xl font-semibold text-white">{completionRate}%</p>
-              <p className="text-xs text-accent mt-1">+5% from last month</p>
-            </div>
-            <CheckCircle className="h-8 w-8 text-success" />
-          </div>
-        </div>
-
-        <div className="card p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-text-muted text-sm">Overdue Items</p>
-              <p className="text-3xl font-semibold text-white">{overdueItems.length}</p>
-              <p className="text-xs text-error mt-1">-2 from last week</p>
-            </div>
-            <AlertTriangle className="h-8 w-8 text-error" />
-          </div>
-        </div>
-
-        <div className="card p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-text-muted text-sm">Meeting Efficiency</p>
-              <p className="text-3xl font-semibold text-white">{efficiency}%</p>
-              <p className="text-xs text-text-muted mt-1">Meetings with outcomes</p>
-            </div>
-            <TrendingUp className="h-8 w-8 text-accent" />
-          </div>
-        </div>
+      {/* Overview Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Meetings"
+          value={analytics.totalMeetings}
+          icon={Calendar}
+          trend="+25% vs last month"
+          trendUp
+        />
+        <StatCard
+          title="Completion Rate"
+          value={`${analytics.completionRate}%`}
+          icon={CheckCircle}
+          trend="+5% vs last month"
+          trendUp
+        />
+        <StatCard
+          title="Avg per Meeting"
+          value={Math.round(analytics.totalActionItems / analytics.totalMeetings || 0)}
+          icon={Clock}
+          trend="action items"
+        />
+        <StatCard
+          title="Overdue Items"
+          value={analytics.overdue}
+          icon={AlertTriangle}
+          trend={analytics.overdue > 0 ? "Need attention" : "All on track"}
+          urgent={analytics.overdue > 0}
+        />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Team performance */}
+      {/* Charts Grid */}
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* Monthly Trend */}
         <div className="card p-6">
-          <h3 className="text-lg font-semibold text-white mb-6">Team Performance</h3>
+          <h3 className="text-h3 text-text mb-6">Monthly Trends</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={monthlyData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <XAxis dataKey="month" stroke="#9ca3af" />
+              <YAxis stroke="#9ca3af" />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#1f2937', 
+                  border: '1px solid #374151',
+                  borderRadius: '8px',
+                  color: '#f9fafb'
+                }} 
+              />
+              <Line type="monotone" dataKey="meetings" stroke="#8b5cf6" strokeWidth={2} />
+              <Line type="monotone" dataKey="actionItems" stroke="#22c55e" strokeWidth={2} />
+              <Line type="monotone" dataKey="completed" stroke="#3b82f6" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Action Item Status */}
+        <div className="card p-6">
+          <h3 className="text-h3 text-text mb-6">Action Item Status</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart>
+              <Pie
+                data={statusData}
+                cx="50%"
+                cy="50%"
+                outerRadius={100}
+                fill="#8884d8"
+                dataKey="value"
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              >
+                {statusData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#1f2937', 
+                  border: '1px solid #374151',
+                  borderRadius: '8px',
+                  color: '#f9fafb'
+                }} 
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Team Performance */}
+        <div className="card p-6">
+          <h3 className="text-h3 text-text mb-6">Team Performance</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={participantData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <XAxis dataKey="name" stroke="#9ca3af" />
+              <YAxis stroke="#9ca3af" />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: '#1f2937', 
+                  border: '1px solid #374151',
+                  borderRadius: '8px',
+                  color: '#f9fafb'
+                }} 
+              />
+              <Bar dataKey="actionItems" fill="#8b5cf6" />
+              <Bar dataKey="completed" fill="#22c55e" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Meeting Efficiency */}
+        <div className="card p-6">
+          <h3 className="text-h3 text-text mb-6">Meeting Insights</h3>
           <div className="space-y-4">
-            {topPerformers.length === 0 ? (
-              <p className="text-text-muted text-center py-8">No data available yet</p>
-            ) : (
-              topPerformers.map((performer, index) => (
-                <div key={performer.name} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
-                      <span className="text-primary text-sm font-medium">
-                        {performer.name.split(' ').map(n => n[0]).join('')}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-white font-medium">{performer.name}</p>
-                      <p className="text-text-muted text-sm">
-                        {performer.completed} of {performer.total} completed
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className={`text-lg font-semibold ${
-                      performer.rate >= 80 ? 'text-success' :
-                      performer.rate >= 60 ? 'text-warning' :
-                      'text-error'
-                    }`}>
-                      {performer.rate}%
+            <div className="flex items-center justify-between p-4 bg-surface rounded-lg">
+              <div>
+                <div className="text-text font-medium">Average Duration</div>
+                <div className="text-textMuted text-sm">Per meeting</div>
+              </div>
+              <div className="text-2xl font-bold text-primary">
+                {Math.round(meetings.reduce((acc, m) => acc + m.duration, 0) / meetings.length / 60 || 0)}m
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between p-4 bg-surface rounded-lg">
+              <div>
+                <div className="text-text font-medium">Most Productive Day</div>
+                <div className="text-textMuted text-sm">This month</div>
+              </div>
+              <div className="text-2xl font-bold text-accent">
+                Tuesday
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between p-4 bg-surface rounded-lg">
+              <div>
+                <div className="text-text font-medium">Decision Rate</div>
+                <div className="text-textMuted text-sm">Decisions per meeting</div>
+              </div>
+              <div className="text-2xl font-bold text-warning">
+                {(meetings.reduce((acc, m) => acc + m.decisions.length, 0) / meetings.length || 0).toFixed(1)}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Team Leaderboard */}
+      <div className="card p-6">
+        <h3 className="text-h3 text-text mb-6">Team Accountability Leaderboard</h3>
+        <div className="space-y-3">
+          {participantData
+            .sort((a, b) => b.onTime - a.onTime)
+            .map((participant, index) => (
+              <div key={participant.name} className="flex items-center justify-between p-4 bg-surface rounded-lg">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+                    <span className="text-sm text-primary font-medium">
+                      #{index + 1}
                     </span>
                   </div>
+                  <div>
+                    <div className="text-text font-medium">{participant.name}</div>
+                    <div className="text-textMuted text-sm">
+                      {participant.completed}/{participant.actionItems} completed
+                    </div>
+                  </div>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Action item trends */}
-        <div className="card p-6">
-          <h3 className="text-lg font-semibold text-white mb-6">Action Item Breakdown</h3>
-          <div className="space-y-6">
-            {/* Status distribution */}
-            <div>
-              <h4 className="text-sm font-medium text-text-muted mb-3">By Status</h4>
-              <div className="space-y-3">
-                {[
-                  { status: 'pending', label: 'Pending', color: 'bg-warning' },
-                  { status: 'in-progress', label: 'In Progress', color: 'bg-primary' },
-                  { status: 'complete', label: 'Complete', color: 'bg-success' },
-                ].map(({ status, label, color }) => {
-                  const count = allActionItems.filter(item => item.status === status).length
-                  const percentage = allActionItems.length > 0 
-                    ? Math.round((count / allActionItems.length) * 100)
-                    : 0
-                  
-                  return (
-                    <div key={status} className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <div className={`w-3 h-3 rounded-full ${color}`} />
-                        <span className="text-white text-sm">{label}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-text-muted text-sm">{count}</span>
-                        <span className="text-white text-sm font-medium">{percentage}%</span>
-                      </div>
-                    </div>
-                  )
-                })}
+                <div className="flex items-center space-x-2">
+                  <span className="text-2xl font-bold text-text">{participant.onTime}%</span>
+                  {participant.onTime >= 90 ? (
+                    <TrendingUp className="w-5 h-5 text-accent" />
+                  ) : participant.onTime >= 80 ? (
+                    <Clock className="w-5 h-5 text-warning" />
+                  ) : (
+                    <TrendingDown className="w-5 h-5 text-error" />
+                  )}
+                </div>
               </div>
-            </div>
-
-            {/* Priority distribution */}
-            <div>
-              <h4 className="text-sm font-medium text-text-muted mb-3">By Priority</h4>
-              <div className="space-y-3">
-                {[
-                  { priority: 'high', label: 'High', color: 'bg-error' },
-                  { priority: 'medium', label: 'Medium', color: 'bg-warning' },
-                  { priority: 'low', label: 'Low', color: 'bg-accent' },
-                ].map(({ priority, label, color }) => {
-                  const count = allActionItems.filter(item => item.priority === priority).length
-                  const percentage = allActionItems.length > 0 
-                    ? Math.round((count / allActionItems.length) * 100)
-                    : 0
-                  
-                  return (
-                    <div key={priority} className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <div className={`w-3 h-3 rounded-full ${color}`} />
-                        <span className="text-white text-sm">{label}</span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-text-muted text-sm">{count}</span>
-                        <span className="text-white text-sm font-medium">{percentage}%</span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Insights and recommendations */}
-      <div className="mt-8 card p-6">
-        <h3 className="text-lg font-semibold text-white mb-4">📊 Insights & Recommendations</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium text-accent">Meeting Productivity</h4>
-            <ul className="text-sm text-text-muted space-y-1">
-              <li>• {efficiency}% of meetings produced actionable outcomes</li>
-              <li>• Average of {Math.round(allActionItems.length / Math.max(meetings.length, 1))} action items per meeting</li>
-              <li>• {meetings.filter(m => m.decisions?.length > 0).length} meetings included key decisions</li>
-            </ul>
-          </div>
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium text-warning">Areas for Improvement</h4>
-            <ul className="text-sm text-text-muted space-y-1">
-              {overdueItems.length > 0 && (
-                <li>• Focus on reducing {overdueItems.length} overdue action items</li>
-              )}
-              {completionRate < 70 && (
-                <li>• Consider setting up automated reminders to improve completion rate</li>
-              )}
-              {efficiency < 80 && (
-                <li>• Review meeting agendas to ensure actionable outcomes</li>
-              )}
-              {topPerformers.some(p => p.rate < 50) && (
-                <li>• Some team members may need additional support with task completion</li>
-              )}
-            </ul>
-          </div>
+            ))}
         </div>
       </div>
     </div>
